@@ -280,12 +280,16 @@ Todo `fetch` aponta para `/api/...`. Em produção (Docker), Nginx faz proxy par
 ```
 
 **Cálculo de recorrência:**
-- Após disparo, `calcNext(task, firedAt)` adiciona o intervalo à data do disparo e retorna o próximo ISO
+- `calcNext` avança o intervalo em loop até a próxima ocorrência futura (`fireAt > now`); após disparo usa `skipCurrent`
+- `catchUpRecurrence` no `init`/save/reativação atualiza `datetime` atrasado (> 90s) sem disparar alarmes perdidos
 - `weekdays` avança dias pulando sábado (→ +2) e domingo (→ +1)
-- Tarefas `none` ficam `enabled: false` após o disparo
+- Tarefas `none` ficam `enabled: false` após o disparo; editar e salvar reativa (`enabled: true`)
 
 **Pipeline de disparo:**
 ```
+init()
+  ├─ catchUpRecurrence (datetime atrasado > 90s → próxima futura, sem alarme)
+  └─ checkAlarms()
 setInterval (30s)
   └─ checkAlarms()
        ├─ Para cada task enabled
@@ -293,7 +297,7 @@ setInterval (30s)
        ├─ Se (now - fireAt) em [0, 90s]
        │    ├─ Push para activeAlarms[]
        │    ├─ Notification API (se permissão granted)
-       │    └─ Calcula e salva próxima ocorrência
+       │    └─ calcNext skipCurrent até a próxima futura
        └─ _fired Set evita disparo duplo no mesmo ciclo
 ```
 

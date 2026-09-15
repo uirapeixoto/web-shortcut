@@ -47,6 +47,7 @@ O painel já concentrava links, anotações e tarefas Kanban, mas sem lembretes 
 App.vue:onMounted
   └─ scheduler.init()
        ├─ Carrega tarefas do localStorage
+       ├─ catchUpRecurrence() — avança datetime atrasado (> 90s) sem disparar
        ├─ Solicita permissão de notificações
        ├─ checkAlarms() imediatamente
        └─ setInterval(checkAlarms, 30_000)
@@ -72,11 +73,16 @@ O intervalo de 30 segundos pode sofrer atraso em abas em background (throttling 
 
 ### Cálculo de recorrência
 
+`calcNext` aplica o horário de `task.time` e avança o intervalo (`daily` / `weekdays` / `weekly` / `monthly`) **em loop** até `fireAt` (`datetime - notifyBefore`) ficar no futuro. Após um disparo usa `skipCurrent` para pular o instante atual. Limite de 400 passos.
+
+`catchUpRecurrence` (init, add, update, reativação) faz o mesmo para ocorrências já atrasadas além da janela de 90s — **sem** disparar o atraso acumulado. A data original serve só de âncora (hora, dia da semana, dia do mês).
+
 ```javascript
-calcNext(task, afterIso) {
+calcNext(task, afterIso, { skipCurrent = false }) {
   // weekdays: pula sábado (+2) e domingo (+1)
   // monthly:  setMonth(+1) — JS corrige overflow de dias automaticamente
   // Sempre define hora via setHours(h, m, 0, 0)
+  // Loop até fireAt > now (máx. 400 passos)
 }
 ```
 

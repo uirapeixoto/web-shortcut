@@ -58,7 +58,7 @@
                 <div class="form-row">
                   <div class="form-group">
                     <label>Data <span class="req">*</span></label>
-                    <input v-model="form.date" type="date" class="f-input" :min="today" />
+                    <input v-model="form.date" type="date" class="f-input" :min="form.recurrence === 'none' ? today : undefined" />
                   </div>
                   <div class="form-group">
                     <label>Hora <span class="req">*</span></label>
@@ -228,7 +228,14 @@ const blankForm = () => ({
 })
 const form = ref(blankForm())
 
-const today = computed(() => new Date().toISOString().slice(0, 10))
+function toLocalDateInput(d) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+const today = computed(() => toLocalDateInput(new Date()))
 
 function openForm(task = null) {
   formError.value = ''
@@ -238,7 +245,7 @@ function openForm(task = null) {
     form.value = {
       title:        task.title,
       description:  task.description,
-      date:         d.toISOString().slice(0, 10),
+      date:         toLocalDateInput(d),
       time:         task.time,
       recurrence:   task.recurrence,
       notifyBefore: task.notifyBefore,
@@ -251,7 +258,7 @@ function openForm(task = null) {
     // Default to next round hour
     const now = new Date()
     now.setHours(now.getHours() + 1, 0, 0, 0)
-    form.value.date = now.toISOString().slice(0, 10)
+    form.value.date = toLocalDateInput(now)
     form.value.time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
   }
   showForm.value = true
@@ -289,6 +296,7 @@ function submitForm() {
     notifyBefore: form.value.notifyBefore,
     soundEnabled: form.value.soundEnabled,
     soundType:    form.value.soundType,
+    enabled:      true,
   }
 
   if (editingId.value) {
