@@ -282,10 +282,7 @@ async function saveFile(content) {
 
 <style scoped>
 .docs-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 24px;
-  height: calc(100vh - var(--top-h) - 64px);
+  height: calc(100vh - var(--top-h) - 3.75rem);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -302,15 +299,16 @@ async function saveFile(content) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 700;
   margin: 0 0 6px;
 }
 .page-subtitle { color: var(--text2); font-size: 0.9rem; margin: 0; }
 
 .btn-add {
-  padding: 9px 18px;
-  border-radius: 10px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
   border: none;
   background: var(--accent);
   color: #fff;
@@ -350,7 +348,7 @@ async function saveFile(content) {
   gap: 12px;
   padding: 16px;
   border-radius: var(--radius);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
   background: var(--bg2);
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
@@ -387,7 +385,7 @@ async function saveFile(content) {
   border-radius: 6px;
   border: none;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--hover);
   color: var(--text2);
 }
 .edit-btn:hover { background: rgba(99, 102, 241, 0.2); color: var(--accent); }
@@ -428,7 +426,7 @@ async function saveFile(content) {
   flex-direction: column;
   background: var(--bg2);
   border-radius: var(--radius);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
   overflow: hidden;
   transition: width 0.2s ease;
 }
@@ -447,7 +445,7 @@ async function saveFile(content) {
   color: var(--text2);
   cursor: pointer;
 }
-.tree-expand-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.tree-expand-btn:hover { background: var(--hover); color: var(--text); }
 .back-btn {
   display: flex;
   align-items: center;
@@ -458,7 +456,7 @@ async function saveFile(content) {
   color: var(--text2);
   font-size: 0.8rem;
   cursor: pointer;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border);
 }
 .back-btn:hover { color: var(--text); }
 .docs-tree-header {
@@ -469,7 +467,7 @@ async function saveFile(content) {
   padding: 8px 8px 8px 14px;
   font-size: 0.85rem;
   color: var(--text);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--border);
 }
 .docs-tree-header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-collapse-btn {
@@ -484,7 +482,7 @@ async function saveFile(content) {
   color: var(--text2);
   cursor: pointer;
 }
-.tree-collapse-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+.tree-collapse-btn:hover { background: var(--hover); color: var(--text); }
 .tree-root {
   flex: 1;
   overflow-y: auto;

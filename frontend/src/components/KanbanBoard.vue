@@ -1,36 +1,28 @@
 <template>
-  <Teleport to="body">
-    <Transition name="kb-fade">
-      <div v-if="open" class="kb-overlay" @keydown.esc.window="close">
+  <div class="page kb-page">
+    <!-- Cabeçalho -->
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">
+          <span v-if="!editingBoardTitle" class="kb-board-title" title="Duplo clique para renomear" @dblclick="startEditBoard">{{ boardTitle }}</span>
+          <input v-else ref="boardTitleInput" v-model="boardTitle" class="kb-board-title-input"
+            @blur="editingBoardTitle = false" @keydown.enter="editingBoardTitle = false" @keydown.esc="editingBoardTitle = false" />
+        </h1>
+        <p class="page-sub">Kanban · {{ data.columns.length }} colunas · {{ totalCards }} cartões · salvo neste navegador</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn" title="Renomear o quadro" @click="startEditBoard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+          Renomear
+        </button>
+        <button class="btn btn-primary" @click="addColumn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+          Nova coluna
+        </button>
+      </div>
+    </div>
 
-        <!-- Board panel -->
-        <div class="kb-panel" :class="{ 'kb-panel--fs': fullscreen }">
-
-          <!-- Toolbar -->
-          <div class="kb-toolbar">
-            <div class="kb-toolbar-left">
-              <svg class="kb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="11" rx="1"/><rect x="17" y="3" width="5" height="14" rx="1"/></svg>
-              <span v-if="!editingBoardTitle" class="kb-board-title" @dblclick="startEditBoard">{{ boardTitle }}</span>
-              <input v-else ref="boardTitleInput" v-model="boardTitle" class="kb-board-title-input"
-                @blur="editingBoardTitle = false" @keydown.enter="editingBoardTitle = false" @keydown.esc="editingBoardTitle = false" />
-            </div>
-
-            <div class="kb-toolbar-right">
-              <button class="kb-tool-btn" title="Adicionar coluna" @click="addColumn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><line x1="20" y1="9" x2="20" y2="15"/><line x1="17" y1="12" x2="23" y2="12"/></svg>
-                <span>Coluna</span>
-              </button>
-              <button class="kb-tool-btn" :title="fullscreen ? 'Restaurar' : 'Tela cheia'" @click="fullscreen = !fullscreen">
-                <svg v-if="!fullscreen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></svg>
-              </button>
-              <button class="kb-tool-btn kb-tool-close" title="Fechar (Esc)" @click="close">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Board -->
+    <!-- Board -->
           <div class="kb-board" @click.self="cancelInlineAdd">
             <div
               v-for="col in data.columns"
@@ -155,8 +147,10 @@
               </button>
             </div>
           </div>
-        </div>
+        
 
+    <!-- Modal do cartão (fora do fluxo da página) -->
+    <Teleport to="body">
         <!-- Card detail modal -->
         <Transition name="kb-modal">
           <div v-if="activeCard" class="kb-modal-overlay" @click.self="closeCard">
@@ -253,17 +247,13 @@
             </div>
           </div>
         </Transition>
-
-      </div>
-    </Transition>
-  </Teleport>
+    </Teleport>
+  </div>
 </template>
 
 <script setup>
-import { ref, nextTick, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onUnmounted } from 'vue'
 
-const props = defineProps({ open: Boolean })
-const emit = defineEmits(['update:open'])
 
 const STORAGE_KEY = 'kanban-data'
 const BOARD_TITLE_KEY = 'kanban-board-title'
@@ -295,6 +285,8 @@ function loadData() {
 }
 
 const data = ref(loadData() || defaultData())
+// Declarado antes da inicialização abaixo: save() lê boardTitle (num perfil sem dados, save() roda já no setup)
+const boardTitle = ref(localStorage.getItem(BOARD_TITLE_KEY) || 'Meu Quadro')
 
 // ensure cards map has entries for all columns
 data.value.columns.forEach(c => {
@@ -319,10 +311,8 @@ if (data.value.columns.length && Object.values(data.value.cards).every(a => a.le
   save()
 }
 
-const boardTitle = ref(localStorage.getItem(BOARD_TITLE_KEY) || 'Meu Quadro')
 const editingBoardTitle = ref(false)
 const boardTitleInput = ref(null)
-const fullscreen = ref(false)
 const colInputs = ref({})
 
 // drag state
@@ -360,7 +350,7 @@ function save() {
 
 watch(boardTitle, save)
 
-function close() { emit('update:open', false) }
+const totalCards = computed(() => Object.values(data.value.cards).reduce((n, list) => n + (list?.length || 0), 0))
 
 async function startEditBoard() {
   editingBoardTitle.value = true
@@ -541,7 +531,7 @@ function onDrop(toColId, toIdx) {
 
 // ── Keyboard ──────────────────────────────────────────
 function onKeydown(e) {
-  if (e.key === 'Escape' && props.open && !activeCard.value) close()
+  if (e.key === 'Escape' && activeCard.value) closeCard()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))

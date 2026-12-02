@@ -78,11 +78,11 @@ function capitalize(str) {
 }
 
 .theme-btn {
-  background: none;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
   color: var(--text2);
   display: flex;
   align-items: center;
@@ -92,7 +92,7 @@ function capitalize(str) {
 }
 
 .theme-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hover);
   color: var(--text);
 }
 
@@ -101,10 +101,10 @@ function capitalize(str) {
   top: calc(100% + 6px);
   right: 0;
   background: var(--bg2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border);
   border-radius: 8px;
   min-width: 140px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
   z-index: 1000;
   overflow: hidden;
   animation: slideDown 0.2s ease;
@@ -136,7 +136,7 @@ function capitalize(str) {
 }
 
 .theme-option:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hover);
   color: var(--text);
 }
 

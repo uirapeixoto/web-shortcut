@@ -19,6 +19,23 @@
           <svg v-if="isDark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
+
+        <!-- Text-to-speech (Kokoro) -->
+        <template v-if="ttsAvailable">
+          <select class="voice-select" v-model="ttsVoice" title="Voz">
+            <option v-for="v in ptVoices" :key="v.id" :value="v.id">{{ v.label }}</option>
+          </select>
+          <button
+            class="icon-btn"
+            :class="{ active: ttsLoading || ttsSpeaking }"
+            @click="toggleSpeak"
+            :title="ttsSpeaking ? 'Parar leitura' : 'Ouvir página'"
+          >
+            <svg v-if="ttsLoading" width="16" height="16" viewBox="0 0 24 24" class="tts-spinner"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="40" stroke-linecap="round"/></svg>
+            <svg v-else-if="ttsSpeaking" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+        </template>
       </div>
     </div>
 
@@ -139,6 +156,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import ePub from 'epubjs'
+import { useKokoroTts, PT_VOICES } from '../composables/useKokoroTts.js'
 
 const props = defineProps({
   url:       { type: String,  required: true },
@@ -176,6 +194,16 @@ let rendition = null
 let saveTimer = null
 let lastLoc   = null
 
+// ── Text-to-speech (Kokoro) ───────────────────────────────────────
+const tts           = useKokoroTts()
+const ptVoices      = PT_VOICES
+const ttsAvailable  = ref(false)
+const ttsVoice      = ref(localStorage.getItem('ws_epub_tts_voice') || PT_VOICES[0].id)
+const ttsLoading    = ref(false)
+const ttsSpeaking   = ref(false)
+
+watch(ttsVoice, v => localStorage.setItem('ws_epub_tts_voice', v))
+
 const FLIP_MS        = 500  // must match CSS transition duration
 const SWIPE_MIN_PX   = 50   // minimum horizontal distance for a swipe
 const TAP_MAX_MOVE   = 18   // maximum movement to still count as a tap
@@ -188,11 +216,14 @@ onMounted(async () => {
   await nextTick()
   readerRoot.value?.focus()
   await initReader()
+  ttsAvailable.value = await tts.checkAvailable()
 })
 
-onUnmounted(cleanup)
+onUnmounted(() => { tts.stop(); cleanup() })
 
 watch(() => props.url, async () => {
+  tts.stop()
+  ttsSpeaking.value = false
   cleanup()
   await nextTick()
   await initReader()
@@ -208,6 +239,33 @@ function cleanup() {
   errorMsg.value   = ''
   currentPage.value = 0
   totalPages.value  = 0
+}
+
+// ── Text-to-speech ─────────────────────────────────────────────────
+function getCurrentPageText() {
+  const iframe = epubMount.value?.querySelector('iframe')
+  const doc    = iframe?.contentDocument
+  return doc?.body?.innerText?.trim() || ''
+}
+
+async function toggleSpeak() {
+  if (ttsSpeaking.value || ttsLoading.value) {
+    tts.stop()
+    ttsSpeaking.value = false
+    ttsLoading.value   = false
+    return
+  }
+
+  const text = getCurrentPageText()
+  if (!text) return
+
+  ttsLoading.value = true
+  await tts.speak(text, ttsVoice.value, {
+    onEnd: () => { ttsSpeaking.value = false },
+    onError: () => { ttsSpeaking.value = false; ttsLoading.value = false },
+  })
+  ttsLoading.value  = false
+  ttsSpeaking.value = true
 }
 
 async function retryLoad() {
@@ -331,6 +389,9 @@ function saveProgress(cfi, percentage) {
 async function flipPage(direction) {
   if (navigating.value || !rendition) return
   navigating.value = true
+  tts.stop()
+  ttsSpeaking.value = false
+  ttsLoading.value  = false
 
   flipDir.value     = direction === 'next' ? 'flip-next' : 'flip-prev'
   flipping.value    = true
@@ -360,6 +421,9 @@ async function nextPage() { await flipPage('next') }
 async function prevPage()  { await flipPage('prev') }
 
 async function gotoToc(item) {
+  tts.stop()
+  ttsSpeaking.value = false
+  ttsLoading.value  = false
   showToc.value = false
   await rendition?.display(item.href)
 }
@@ -454,7 +518,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   padding: 0 16px;
   height: 48px;
   background: #0d1117;
-  border-bottom: 1px solid rgba(255,255,255,0.07);
+  border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -473,7 +537,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
 
 .icon-btn, .text-btn {
   background: transparent;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid var(--border);
   border-radius: 6px;
   color: #9ca3af;
   cursor: pointer;
@@ -485,8 +549,22 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
 .icon-btn { width: 32px; height: 32px; }
 .text-btn  { padding: 0 8px; height: 32px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; }
 
-.icon-btn:hover, .text-btn:hover { background: rgba(255,255,255,0.08); color: #f3f4f6; }
+.icon-btn:hover, .text-btn:hover { background: var(--hover); color: #f3f4f6; }
 .icon-btn.active { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.4); color: #818cf8; }
+
+.voice-select {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #9ca3af;
+  font-size: 0.72rem;
+  height: 32px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.voice-select:hover { background: var(--hover); color: #f3f4f6; }
+
+.tts-spinner { animation: spin 0.9s linear infinite; }
 
 /* ── Body ────────────────────────────────────── */
 .reader-body {
@@ -503,7 +581,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   width: 240px;
   min-width: 240px;
   background: #0d1117;
-  border-right: 1px solid rgba(255,255,255,0.07);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -515,7 +593,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: #6b7280;
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid var(--border);
 }
 .toc-list {
   list-style: none;
@@ -535,7 +613,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   text-overflow: ellipsis;
   transition: color 0.15s, background 0.15s;
 }
-.toc-item:hover { color: #f3f4f6; background: rgba(255,255,255,0.04); }
+.toc-item:hover { color: #f3f4f6; background: var(--hover); }
 
 .toc-slide-enter-active, .toc-slide-leave-active { transition: width 0.25s ease, opacity 0.25s ease; overflow: hidden; }
 .toc-slide-enter-from, .toc-slide-leave-to { width: 0; opacity: 0; min-width: 0; }
@@ -653,8 +731,8 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
       to bottom,
       transparent,
       transparent 24px,
-      rgba(255,255,255,0.06) 24px,
-      rgba(255,255,255,0.06) 25px
+      var(--hover) 24px,
+      var(--hover) 25px
     );
 }
 
@@ -741,7 +819,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   gap: 10px;
   padding: 8px 16px;
   background: #0d1117;
-  border-top: 1px solid rgba(255,255,255,0.07);
+  border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -778,7 +856,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
 .progress-track {
   flex: 1;
   height: 3px;
-  background: rgba(255,255,255,0.07);
+  background: var(--hover);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -828,7 +906,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
 .cancel-btn {
   margin-top: 4px;
   padding: 6px 18px;
-  border: 1px solid rgba(255,255,255,0.12);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
   color: #6b7280;
@@ -836,7 +914,7 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.cancel-btn:hover { background: rgba(255,255,255,0.06); color: #d1d5db; }
+.cancel-btn:hover { background: var(--hover); color: #d1d5db; }
 
 /* ── Error state ─────────────────────────────── */
 .err-title {
@@ -860,14 +938,14 @@ function wait(ms) { return new Promise(r => setTimeout(r, ms)) }
 .err-btn {
   padding: 7px 18px;
   border-radius: 6px;
-  border: 1px solid rgba(255,255,255,0.12);
+  border: 1px solid var(--border);
   background: transparent;
   color: #9ca3af;
   font-size: 0.8rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.err-btn:hover { background: rgba(255,255,255,0.06); color: #f3f4f6; }
+.err-btn:hover { background: var(--hover); color: #f3f4f6; }
 .err-retry {
   background: rgba(99,102,241,0.15);
   border-color: rgba(99,102,241,0.4);

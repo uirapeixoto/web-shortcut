@@ -557,8 +557,8 @@ function formatDate(iso) {
   inset: 0;
   background: repeating-linear-gradient(
     -45deg,
-    rgba(255,255,255,0.03) 0px,
-    rgba(255,255,255,0.03) 1px,
+    var(--hover) 0px,
+    var(--hover) 1px,
     transparent 1px,
     transparent 10px
   );
@@ -711,8 +711,8 @@ function formatDate(iso) {
 
 /* ─── Dark mode ──────────────────────────────── */
 @media (prefers-color-scheme: dark) {
-  .book-card { background: #1e1e2e; border-color: rgba(255,255,255,0.06); }
-  .upload-sub code { background: rgba(255,255,255,0.08); }
+  .book-card { background: #1e1e2e; border-color: var(--hover); }
+  .upload-sub code { background: var(--hover); }
   .page-title, .page-subtitle { color: inherit; }
   .sort-btn { color: #aaa; border-color: rgba(99,102,241,0.3); }
   .sort-btn:hover { color: #a5b4fc; }

@@ -86,3 +86,7 @@ Thumbs.db
 *.tmp
 .cache/
 /backend/upload/
+
+# ── Script de inicialização (runtime) ─────────────────
+/logs/
+/.run/
