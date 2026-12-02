@@ -14,13 +14,12 @@
   </Teleport>
 
   <!-- Library page -->
-  <div class="ebooks-page">
-    <div class="page-header">
-      <h1 class="page-title">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        Biblioteca EPUB
-      </h1>
-      <p class="page-subtitle">Faça upload de arquivos .epub e leia com efeito de virar página</p>
+  <div class="page ebooks-page">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Biblioteca EPUB</h1>
+        <p class="page-sub">Faça upload de arquivos .epub e leia com efeito de virar página</p>
+      </div>
     </div>
 
     <!-- Upload area -->
@@ -90,11 +89,13 @@
         :key="book.id"
         @click="openBook(book)"
       >
-        <div class="book-cover-art">
+        <div class="book-cover-art" :style="coverStyle(book)">
           <div class="book-spine-art"></div>
           <div class="book-pages-art"></div>
           <div class="book-cover-art-face">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span class="cover-title">{{ book.title }}</span>
+            <span class="cover-rule"></span>
+            <span v-if="book.author" class="cover-author">{{ book.author }}</span>
           </div>
           <div class="progress-overlay" v-if="progressMap[book.id]?.percentage > 0">
             <span class="progress-overlay-pct">{{ Math.round(progressMap[book.id].percentage) }}%</span>
@@ -338,6 +339,25 @@ function openBook(book) {
   activeBook.value = book
 }
 
+// Capas de couro de livros antigos (marrons) + um verde de tecido que conversa
+// com o accent do design. A cor sai do id, então cada livro mantém sempre a sua.
+const COVERS = [
+  ['#6b4226', '#4a2c18'], // couro marrom
+  ['#7a4b2a', '#55331c'], // conhaque
+  ['#5b3a29', '#3d261a'], // chocolate
+  ['#8a5a35', '#603d22'], // caramelo
+  ['#4e3524', '#33221a'], // tabaco
+  ['#1f5a53', '#143c37'], // verde-petróleo (accent)
+  ['#6e2f26', '#4b1f19'], // bordô envelhecido
+]
+function coverStyle(book) {
+  const key = String(book.id ?? book.title ?? '')
+  let h = 0
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const [c1, c2] = COVERS[h % COVERS.length]
+  return { '--cover-1': c1, '--cover-2': c2 }
+}
+
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1048576) return `${(bytes / 1024).toFixed(0)} KB`
@@ -365,40 +385,29 @@ function formatDate(iso) {
 .reader-fade-enter-from, .reader-fade-leave-to { opacity: 0; }
 
 /* ─── Page ───────────────────────────────────── */
+/* Paleta "biblioteca": couro marrom + dourado gasto; o verde do design fica nas ações */
 .ebooks-page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px 24px;
+  --gold: #c9a45c;
+  --gold-soft: #e6cf9a;
 }
-
-.page-header { margin-bottom: 28px; }
-.page-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-}
-.page-subtitle { color: var(--text-muted, #888); font-size: 0.9rem; margin: 0; }
 
 /* ─── Upload zone ────────────────────────────── */
 .upload-zone {
-  border: 2px dashed rgba(99,102,241,0.4);
-  border-radius: 14px;
-  padding: 40px 24px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 36px 24px;
   text-align: center;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
   position: relative;
   overflow: hidden;
   margin-bottom: 24px;
-  background: rgba(99,102,241,0.03);
+  background: var(--bg2);
 }
 .upload-zone:hover,
 .upload-zone.dragging {
-  border-color: #6366f1;
-  background: rgba(99,102,241,0.08);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .upload-zone.uploading { cursor: default; }
 .hidden-input { display: none; }
@@ -407,31 +416,31 @@ function formatDate(iso) {
   display: flex;
   justify-content: center;
   margin-bottom: 12px;
-  color: #6366f1;
+  color: var(--accent);
 }
 .spin-icon {
   width: 36px; height: 36px;
-  border: 3px solid rgba(99,102,241,0.2);
-  border-top-color: #6366f1;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.upload-text { font-size: 1rem; color: var(--text-main, #333); margin-bottom: 6px; }
-.upload-sub { font-size: 0.8rem; color: #999; }
-.upload-sub code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px; font-size: 0.78rem; }
+.upload-text { font-size: 1rem; color: var(--text); margin-bottom: 6px; font-weight: 500; }
+.upload-sub { font-size: 0.8rem; color: var(--text2); }
+.upload-sub code { background: var(--bg3); padding: 1px 5px; border-radius: 3px; font-size: 0.78rem; }
 
 .upload-progress-bar {
   margin-top: 16px;
   height: 4px;
-  background: rgba(99,102,241,0.15);
+  background: var(--accent-soft);
   border-radius: 2px;
   overflow: hidden;
 }
 .upload-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  background: var(--accent);
   border-radius: 2px;
   transition: width 0.2s;
 }
@@ -446,14 +455,14 @@ function formatDate(iso) {
   border: 1px solid rgba(239,68,68,0.3);
   border-radius: 8px;
   font-size: 0.85rem;
-  color: #ef4444;
+  color: #dc2626;
   margin-bottom: 20px;
 }
 .error-bar button {
   margin-left: auto;
   background: none;
   border: none;
-  color: #ef4444;
+  color: #dc2626;
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;
@@ -464,71 +473,51 @@ function formatDate(iso) {
 /* ─── Toolbar ─────────────────────────────────── */
 .toolbar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
-
 .book-count {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #999;
+  color: var(--text2);
   white-space: nowrap;
-  padding-top: 6px;
 }
-
-.sort-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-}
-
+.sort-group { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
 .sort-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 20px;
-  border: 1px solid rgba(99,102,241,0.25);
-  background: transparent;
-  color: #888;
-  font-size: 0.75rem;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text);
+  font-size: 0.76rem;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
 }
-.sort-btn:hover {
-  border-color: #6366f1;
-  color: #6366f1;
-  background: rgba(99,102,241,0.06);
-}
-.sort-btn.active {
-  border-color: #6366f1;
-  background: #6366f1;
-  color: #fff;
-}
-.sort-btn-icon {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
+.sort-btn:hover { border-color: var(--border-strong); background: var(--bg3); }
+.sort-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.sort-btn-icon { display: flex; align-items: center; flex-shrink: 0; }
 .sort-btn-label { line-height: 1; }
 
 /* ─── Books grid ─────────────────────────────── */
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 22px;
 }
-
 .book-card {
-  border-radius: 10px;
-  border: 1px solid rgba(0,0,0,0.08);
-  background: var(--card-bg, #fff);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  box-shadow: var(--shadow);
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
@@ -537,13 +526,16 @@ function formatDate(iso) {
 }
 .book-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  box-shadow: 0 12px 28px rgba(60, 36, 20, 0.18);
 }
 
-/* Book cover art */
+/* Capa: couro com textura, moldura dourada e lombada com nervuras */
 .book-cover-art {
-  height: 160px;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  height: 220px;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.10), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(0,0,0,0.28), transparent 60%),
+    linear-gradient(160deg, var(--cover-1, #6b4226) 0%, var(--cover-2, #4a2c18) 100%);
   position: relative;
   display: flex;
   align-items: center;
@@ -551,109 +543,126 @@ function formatDate(iso) {
   flex-shrink: 0;
   overflow: hidden;
 }
+/* grão do couro */
 .book-cover-art::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--hover) 0px,
-    var(--hover) 1px,
-    transparent 1px,
-    transparent 10px
-  );
+  background: repeating-radial-gradient(circle at 40% 60%, rgba(0,0,0,0.05) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+/* moldura dourada dupla */
+.book-cover-art::after {
+  content: '';
+  position: absolute;
+  inset: 12px 14px 12px 24px;
+  border: 1px solid rgba(201, 164, 92, 0.55);
+  outline: 1px solid rgba(201, 164, 92, 0.3);
+  outline-offset: 3px;
+  border-radius: 2px;
+  pointer-events: none;
 }
 .book-spine-art {
   position: absolute;
   left: 0; top: 0; bottom: 0;
-  width: 12px;
-  background: rgba(0,0,0,0.25);
+  width: 14px;
+  background:
+    linear-gradient(to bottom,
+      transparent 18%, var(--gold) 18%, var(--gold) 19.5%, transparent 19.5%,
+      transparent 80.5%, var(--gold) 80.5%, var(--gold) 82%, transparent 82%),
+    linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.15));
+  opacity: 0.9;
 }
 .book-pages-art {
   position: absolute;
-  right: 0; top: 4px; bottom: 4px;
+  right: 0; top: 5px; bottom: 5px;
   width: 5px;
-  background: repeating-linear-gradient(
-    to bottom,
-    #f5f5f5 0px,
-    #f5f5f5 1px,
-    #e0e0e0 1px,
-    #e0e0e0 2px
-  );
+  background: repeating-linear-gradient(to bottom, #f3ead7 0px, #f3ead7 1px, #d9ccb0 1px, #d9ccb0 2px);
   border-radius: 0 2px 2px 0;
 }
 .book-cover-art-face {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  color: rgba(255,255,255,0.6);
+  gap: 8px;
+  padding: 0 30px 0 38px;
+  text-align: center;
+}
+.cover-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--gold-soft);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.cover-rule { width: 36px; height: 1px; background: var(--gold); opacity: 0.8; }
+.cover-author {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: rgba(243, 234, 215, 0.85);
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Book info */
-.book-info {
-  padding: 12px 14px 8px;
-  flex: 1;
-}
+.book-info { padding: 12px 14px 6px; flex: 1; }
 .book-title {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  margin-bottom: 2px;
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: 3px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 .book-author {
-  font-size: 0.75rem;
-  color: #6366f1;
+  font-size: 0.76rem;
+  color: var(--accent);
   margin-bottom: 4px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.book-meta {
-  display: flex;
-  gap: 8px;
-  font-size: 0.72rem;
-  color: #999;
-}
+.book-meta { display: flex; gap: 8px; font-size: 0.72rem; color: var(--text2); }
 
 /* Book actions */
-.book-actions {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px 12px;
-}
+.book-actions { display: flex; gap: 6px; padding: 8px 12px 12px; }
 .action-btn {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  border-radius: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
   border: none;
   font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.15s;
 }
-.read-btn {
-  flex: 1;
-  justify-content: center;
-  background: #6366f1;
-  color: #fff;
-}
-.read-btn:hover { background: #4f46e5; }
-.del-btn {
-  background: rgba(239,68,68,0.1);
-  color: #ef4444;
-  padding: 5px 8px;
-}
-.del-btn:hover { background: rgba(239,68,68,0.2); }
+.read-btn { flex: 1; justify-content: center; background: var(--accent); color: #fff; }
+.read-btn:hover { background: var(--accent2); }
+.del-btn { background: rgba(220,38,38,0.08); color: #dc2626; padding: 0 9px; }
+.del-btn:hover { background: rgba(220,38,38,0.16); }
 
 /* ─── Empty state ────────────────────────────── */
 .empty-state {
   text-align: center;
   padding: 60px 0;
-  color: #bbb;
+  color: var(--text2);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -661,62 +670,40 @@ function formatDate(iso) {
 }
 .empty-state p { font-size: 0.95rem; margin: 0; }
 
-/* ─── Reading progress overlay ───────────────── */
+/* ─── Progresso de leitura: faixa na base da capa (não cobre o título) ─── */
 .progress-overlay {
   position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.52);
+  left: 0; right: 0; bottom: 0;
+  z-index: 2;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: center;
-  gap: 3px;
-  backdrop-filter: blur(2px);
-  border-radius: inherit;
+  gap: 5px;
+  padding: 28px 20px 12px 28px;
+  background: linear-gradient(to top, rgba(20, 12, 6, 0.88), rgba(20, 12, 6, 0));
 }
-
 .progress-overlay-pct {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gold-soft);
   line-height: 1;
-  letter-spacing: -0.03em;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
-
 .progress-overlay-label {
   font-size: 0.62rem;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(243, 234, 215, 0.8);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 600;
-  margin-bottom: 10px;
 }
-
 .progress-overlay-bar {
-  width: 60%;
+  flex-basis: 100%;
   height: 3px;
   background: rgba(255, 255, 255, 0.2);
   border-radius: 2px;
   overflow: hidden;
   margin-top: 4px;
 }
-
-.progress-overlay-fill {
-  height: 100%;
-  background: #a5b4fc;
-  border-radius: 2px;
-  transition: width 0.3s;
-}
-
-/* ─── Dark mode ──────────────────────────────── */
-@media (prefers-color-scheme: dark) {
-  .book-card { background: #1e1e2e; border-color: var(--hover); }
-  .upload-sub code { background: var(--hover); }
-  .page-title, .page-subtitle { color: inherit; }
-  .sort-btn { color: #aaa; border-color: rgba(99,102,241,0.3); }
-  .sort-btn:hover { color: #a5b4fc; }
-  .sort-btn.active { color: #fff; background: #6366f1; }
-  .book-author { color: #a5b4fc; }
-}
+.progress-overlay-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width 0.3s; }
 </style>

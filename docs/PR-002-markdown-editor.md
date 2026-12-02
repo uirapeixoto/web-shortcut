@@ -5,6 +5,8 @@
 **Status:** Merged  
 **Data:** 2026-05  
 
+> **Atualização (2026-12-02, [PR-009](PR-009-redesign-design-system.md)):** o editor deixou de ser painel sobreposto e virou a página `/markdown` (`Ctrl+M` navega até ela). O botão de tela cheia saiu — a página já ocupa a área toda. A chave de armazenamento é `md-editor-content`.
+
 ---
 
 ## Resumo

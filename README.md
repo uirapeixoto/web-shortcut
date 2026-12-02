@@ -1,6 +1,6 @@
 # Web Shortcut Manager
 
-Painel pessoal de produtividade — organize links, leia EPUBs, escreva em Markdown, gerencie tarefas no Kanban e receba alertas de compromissos, tudo em um único lugar.
+Painel pessoal de produtividade — organize links, navegue e edite a documentação Markdown dos seus projetos, inspecione JSON como árvore ou tabelas, leia EPUBs, escreva em Markdown, gerencie tarefas no Kanban e receba alertas de compromissos, tudo em um único lugar.
 
 ```
 web-shortcut/
@@ -14,14 +14,18 @@ web-shortcut/
 
 ## Funcionalidades
 
-| Módulo | Descrição | Atalho |
-|---|---|---|
-| **Atalhos** | Cadastro de links com categoria, ícone e cor | — |
-| **Admin** | Painel CRUD para categorias e atalhos | — |
-| **Editor Markdown** | Editor/leitor com Mermaid, split view e localStorage | `Ctrl+M` |
-| **Kanban** | Quadro drag & drop com checklists e etiquetas | `Ctrl+K` |
-| **Biblioteca EPUB** | Upload e leitura de livros `.epub` com slide horizontal | — |
-| **Agendador** | Tarefas com alarme sonoro, notificações push e soneca | `Ctrl+A` |
+| Módulo | Rota | Descrição | Atalho |
+|---|---|---|---|
+| **Atalhos** | `/shortcuts` | Links por categoria, com ícone e cor | — |
+| **Gerenciar** | `/admin` | CRUD de categorias e atalhos | — |
+| **Documentação Local** | `/docs` | Projetos apontando para pastas locais; árvore + editor de `.md` gravando no disco | — |
+| **JSON** | `/json` | Cole um JSON e veja como árvore ou como tabelas filtráveis/ordenáveis, com tabelas dependentes para coleções aninhadas | `Ctrl+J` |
+| **Kanban** | `/kanban` | Quadro drag & drop com checklists e etiquetas (localStorage) | `Ctrl+K` |
+| **Markdown** | `/markdown` | Bloco de notas com Mermaid, split view e localStorage | `Ctrl+M` |
+| **Biblioteca EPUB** | `/ebooks` | Upload e leitura de livros `.epub` com virada de página | — |
+| **Agendador** | painel | Tarefas com alarme sonoro, notificações e soneca | `Ctrl+A` |
+
+Acesso protegido por login (usuário único, sessão em cookie). Três temas — **light** (padrão, verde-petróleo e azul-marinho), **dark** e **code** — no seletor da barra superior.
 
 ---
 
@@ -29,7 +33,7 @@ web-shortcut/
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | Vue 3 · Vite · Pinia · Vue Router · epubjs |
+| Frontend | Vue 3 · Vite · Pinia · Vue Router · epubjs · marked · mermaid · highlight.js |
 | Backend | FastAPI · SQLAlchemy · Pydantic v2 · Python 3.12 |
 | Banco | SQLite (volume Docker persistido) |
 | Infra | Nginx (proxy + SPA) · Docker Compose |
@@ -60,7 +64,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app:app --reload --port 8001
 ```
-Swagger: `http://localhost:8001/docs`
+Swagger: `http://localhost:8001/docs`. O proxy do Vite aponta para a porta `8001` por padrão; para outra porta, use `VITE_BACKEND_PORT=8010 npm run dev`.
 
 **Frontend**
 ```bash
@@ -75,6 +79,9 @@ npm run dev        # http://localhost:5173
 
 | Método | Rota | Descrição |
 |---|---|---|
+| `POST` | `/auth/login` | Login (define o cookie de sessão) |
+| `POST` | `/auth/logout` | Encerra a sessão |
+| `GET` | `/auth/me` | Usuário da sessão atual |
 | `GET` | `/categories/` | Lista categorias |
 | `POST` | `/categories/` | Cria categoria |
 | `PUT` | `/categories/{id}` | Atualiza categoria |
@@ -87,6 +94,14 @@ npm run dev        # http://localhost:5173
 | `POST` | `/ebooks/upload` | Upload de `.epub` |
 | `GET` | `/ebooks/{id}/book.epub` | Serve o arquivo epub |
 | `DELETE` | `/ebooks/{id}` | Remove livro e arquivo |
+| `GET` | `/ebooks/progress` | Progresso de leitura de todos os livros |
+| `GET` `PUT` | `/ebooks/{id}/progress` | Lê / grava o progresso de um livro |
+| `GET` `POST` | `/projects` | Lista / cria projetos de documentação |
+| `GET` `PUT` `DELETE` | `/projects/{id}` | Detalhe / edita / remove (só o registro) |
+| `GET` | `/projects/{id}/tree` | Árvore de pastas e arquivos `.md` |
+| `GET` `PUT` | `/projects/{id}/file?path=...` | Lê / grava um arquivo `.md` |
+
+Todas as rotas, exceto `/auth/*`, exigem sessão. Atrás do Nginx/Vite o prefixo é `/api` (ex.: `/api/categories/`).
 
 ---
 
@@ -101,6 +116,9 @@ npm run dev        # http://localhost:5173
 | [`docs/PR-004-epub-reader.md`](docs/PR-004-epub-reader.md) | PR: Biblioteca e leitor EPUB |
 | [`docs/PR-005-task-scheduler.md`](docs/PR-005-task-scheduler.md) | PR: Agendador com alarmes |
 | [`docs/PR-006-admin-panel.md`](docs/PR-006-admin-panel.md) | PR: Painel administrativo |
+| [`docs/PR-007-documentacao-local.md`](docs/PR-007-documentacao-local.md) | PR: Documentação local (projetos + editor de `.md`) |
+| [`docs/PR-008-visualizador-json.md`](docs/PR-008-visualizador-json.md) | PR: Visualizador JSON (árvore e tabelas dependentes) |
+| [`docs/PR-009-redesign-design-system.md`](docs/PR-009-redesign-design-system.md) | PR: Reformulação visual, design system e páginas Kanban/Markdown |
 
 ---
 
@@ -108,39 +126,52 @@ npm run dev        # http://localhost:5173
 
 ```
 backend/
-├── app.py               # Ponto de entrada FastAPI
+├── app.py               # Ponto de entrada FastAPI (rotas protegidas por sessão)
 ├── database.py          # Modelos SQLAlchemy + init_db
 ├── requirements.txt
 ├── routes/
+│   ├── auth.py          # Login/logout/me (usuário único, sessão em memória)
 │   ├── categories.py    # CRUD categorias
 │   ├── shortcuts.py     # CRUD atalhos
-│   └── ebooks.py        # Upload/serve EPUBs
+│   ├── ebooks.py        # Upload/serve EPUBs
+│   └── projects.py      # Documentação local: projetos, árvore, leitura/escrita de .md
 ├── data/                # shortcuts.db (gerado em runtime)
 └── upload/ebook/epub/   # EPUBs enviados (gerado em runtime)
 
 frontend/src/
-├── App.vue              # Root: layout + inicialização do scheduler
+├── App.vue              # Root: layout + inicialização do tema e do scheduler
 ├── main.js
-├── style.css
+├── style.css            # Tokens padrão, componentes base (.btn, .seg, .card, .page-head…), layout
 ├── router/index.js
 ├── store/
 │   ├── index.js         # Categorias e atalhos (API)
+│   ├── auth.js          # Sessão do usuário
+│   ├── theme.js         # Temas light/dark/code (tokens CSS)
 │   └── scheduler.js     # Agendador (localStorage)
 ├── composables/
-│   └── useAlarmSound.js # Geração de alarme via Web Audio API
+│   └── useAlarmSound.js # Alarme via Web Audio API
+├── utils/
+│   └── json.js          # Funções puras do visualizador JSON (parse tolerante, tabelas, filtros)
 ├── components/
-│   ├── TopMenu.vue
-│   ├── SideMenu.vue
+│   ├── TopMenu.vue      # Barra superior
+│   ├── SideMenu.vue     # Menu lateral + atalhos de teclado
+│   ├── ThemeSelector.vue
 │   ├── ShortcutCard.vue
-│   ├── MarkdownEditor.vue
-│   ├── KanbanBoard.vue
+│   ├── KanbanBoard.vue  # Página /kanban
+│   ├── MarkdownEditor.vue # Página /markdown
+│   ├── JsonTreeNode.vue # Nó recursivo da árvore JSON
+│   ├── DocTreeNode.vue  # Nó recursivo da árvore de documentação
+│   ├── DocMarkdownPanel.vue # Editor de arquivo .md em disco
 │   ├── EpubFlipReader.vue
 │   ├── TaskScheduler.vue
 │   └── TaskAlarm.vue
 └── views/
     ├── Landing.vue
+    ├── Login.vue
     ├── Shortcuts.vue
     ├── Admin.vue
+    ├── Documentation.vue
+    ├── JsonTools.vue    # Página /json
     └── Ebooks.vue
 ```
 
@@ -148,8 +179,11 @@ frontend/src/
 
 | Atalho | Ação |
 |---|---|
-| `Ctrl+M` | Abre / fecha o Editor Markdown |
-| `Ctrl+K` | Abre / fecha o Kanban |
+| `Ctrl+J` | Abre a página JSON (de novo: volta aos Atalhos) |
+| `Ctrl+K` | Abre a página Kanban (de novo: volta aos Atalhos) |
+| `Ctrl+M` | Abre a página Markdown (de novo: volta aos Atalhos) |
 | `Ctrl+A` | Abre / fecha o Agendador |
-| `Esc` | Fecha o painel ativo / cancela carregamento |
+| `Ctrl+F` | Na visão Objeto do JSON, foca a busca |
+| `Ctrl+S` | Salva o arquivo aberto na Documentação Local |
+| `Esc` | Fecha o modal/painel ativo / cancela carregamento do EPUB |
 | `← →` | Navega páginas no leitor EPUB |

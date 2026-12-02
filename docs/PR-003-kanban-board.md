@@ -5,6 +5,8 @@
 **Status:** Merged  
 **Data:** 2026-05  
 
+> **Atualização (2026-12-02, [PR-009](PR-009-redesign-design-system.md)):** o quadro deixou de ser painel sobreposto e virou a página `/kanban` (`Ctrl+K` navega até ela). O botão de tela cheia saiu; o modal do cartão continua sobreposto. As chaves de armazenamento são `kanban-data` e `kanban-board-title`. Os cartões não têm data de vencimento (citada abaixo, mas não implementada).
+
 ---
 
 ## Resumo
