@@ -13,6 +13,18 @@
         </router-link>
       </li>
 
+      <!-- Wiki de manuais -->
+      <li class="side-section">
+        <router-link to="/wiki" class="side-item side-item--section" :class="{ active: route.path.startsWith('/wiki') }" :title="tip('Wiki de manuais')" @click="maybeClose">
+          <span class="side-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="15" width="6" height="6" rx="1" /><path d="M9 6h4a2 2 0 0 1 2 2v7" /><path d="M3 15h6M3 19h9" />
+            </svg>
+          </span>
+          <span v-if="store.sideOpen" class="side-label">Wiki</span>
+        </router-link>
+      </li>
+
       <!-- Kanban (painel sobreposto) -->
       <li class="side-section">
         <router-link to="/kanban" class="side-item side-item--section" :title="tip('Kanban (Ctrl+K)')" @click="maybeClose">

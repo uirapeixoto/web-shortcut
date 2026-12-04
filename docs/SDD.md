@@ -130,6 +130,26 @@ name        TEXT     NOT NULL
 local_path  TEXT     NOT NULL        (como o usuário digitou: Windows ou Linux/WSL)
 description TEXT     DEFAULT ''
 created_at  TEXT     DEFAULT ''
+
+wiki_pages                            (Wiki de manuais — ver PR-010)
+──────────────────────────
+id          INTEGER  PK
+title       TEXT     NOT NULL
+parent_id   INTEGER  FK → wiki_pages.id  NULL  (hierarquia; exclusão em cascata feita no router)
+position    INTEGER  DEFAULT 0       (ordem entre irmãos)
+icon        TEXT     DEFAULT ''      (emoji)
+content     TEXT     DEFAULT ''      (HTML sanitizado; fluxos como <figure data-flow="{json}">)
+created_at  TEXT     DEFAULT ''
+updated_at  TEXT     DEFAULT ''      (também usado na detecção de conflito)
+
+wiki_images
+──────────────────────────
+id          INTEGER  PK
+page_id     INTEGER  NULL            (página onde foi enviada)
+filename    TEXT     UNIQUE          (UUID.ext em upload/wiki — também é a URL)
+mime        TEXT     NOT NULL
+size        INTEGER  DEFAULT 0       (≤ 2 MB)
+created_at  TEXT     DEFAULT ''
 ```
 
 Sessões de login **não** ficam no banco: vivem num dicionário em memória do processo (`routes/auth.py`) e se perdem ao reiniciar o backend.
@@ -150,6 +170,8 @@ Chaves usadas no browser:
 | `ws_side_shortcuts` | Grupo "Atalhos" do menu lateral aberto/fechado | `SideMenu.vue` |
 | `ebooks_sort` | Ordenação escolhida na biblioteca | `views/Ebooks.vue` |
 | `dm-font-size` | Tamanho de fonte do editor da Documentação Local | `DocMarkdownPanel.vue` |
+| `ws_wiki_draft_{id}` | Rascunho não salvo de uma página da wiki | `views/Wiki.vue` |
+| `ws_wiki_expanded` | Nós abertos na árvore da wiki | `views/Wiki.vue` |
 
 ---
 
@@ -225,6 +247,10 @@ Todos os demais routers são registrados em `app.py` com `Depends(get_current_us
 
 CRUD de projetos, árvore de diretórios (`/{id}/tree`) e leitura/escrita de arquivos `.md` (`/{id}/file?path=...`). Todo caminho passa por `_resolve_safe_path()` contra path traversal. Detalhes em [PR-007](PR-007-documentacao-local.md).
 
+#### Wiki — `/wiki`
+
+Páginas hierárquicas (`/pages`, `/pages/{id}`, `/pages/{id}/move`), busca (`/search?q=`) e imagens (`POST /images`, `GET /images/{uuid}.{ext}`). O `PUT` de página recebe `base_updated_at` e responde 409 se a página mudou desde a abertura do editor. Detalhes em [PR-010](PR-010-wiki-manuais.md).
+
 ### 4.2 Tratamento de Erros
 
 Todos os endpoints retornam HTTP 404 com `{"detail": "..."}` quando o recurso não existe. Upload valida a extensão `.epub` e retorna 400 em caso inválido.
@@ -251,6 +277,10 @@ App.vue
 │   │   └── DocMarkdownPanel.vue
 │   ├── JsonTools.vue    # Visualizador JSON (árvore + tabelas)
 │   │   └── JsonTreeNode.vue
+│   ├── Wiki.vue         # Wiki de manuais (árvore + leitura + edição + exportação)
+│   │   ├── WikiTreeNode.vue
+│   │   └── WikiEditor.vue
+│   │       └── WikiFlowEditor.vue  (Teleport → body)
 │   ├── KanbanBoard.vue  # Quadro Kanban (modal do cartão via Teleport)
 │   ├── MarkdownEditor.vue   # Bloco de notas Markdown
 │   └── Ebooks.vue       # Biblioteca + leitor EPUB
@@ -292,6 +322,7 @@ App.vue
 | `/admin` | `Admin.vue` | Painel administrativo |
 | `/docs` | `Documentation.vue` | Documentação local |
 | `/json` | `JsonTools.vue` | Visualizador JSON (carregado sob demanda) |
+| `/wiki/:id?` | `Wiki.vue` | Wiki de manuais (carregado sob demanda) |
 | `/kanban` | `KanbanBoard.vue` | Quadro Kanban (carregado sob demanda) |
 | `/markdown` | `MarkdownEditor.vue` | Bloco de notas Markdown (carregado sob demanda) |
 | `/ebooks` | `Ebooks.vue` | Biblioteca EPUB |
@@ -406,6 +437,15 @@ setInterval (30s)
 - Layout: barra superior clara, menu lateral sempre escuro (recolhível), conteúdo em cartões brancos sobre fundo cinza-claro
 - Detalhes em [PR-009](PR-009-redesign-design-system.md)
 
+### 6.7 Wiki de Manuais (`Wiki.vue` + `WikiEditor.vue` + `WikiFlowEditor.vue` + `utils/flow.js`/`image.js`/`wikiHtml.js`, rota `/wiki`)
+
+- **Páginas hierárquicas** no SQLite, árvore com arrastar e soltar, busca sem acento (inclui rótulos dos fluxos), sumário automático, anterior/próxima
+- **Editor visual** (`contenteditable`) com atalhos Markdown; listas, tabelas, destaques e fluxos manipulados à mão onde o `execCommand` gera HTML inválido
+- **Imagens** por botão, Ctrl+V ou arrastar; reduzidas no navegador para ≤ 2 MB (WebP/JPEG, qualidade e depois resolução) e revalidadas no servidor
+- **Fluxos de ações** guardados como JSON em `data-flow`; SVG sempre regerado (`renderFlowSvg`), layout em camadas, nós com link para outras páginas
+- **Exportação** em HTML único (imagens em base64) e impressão/PDF
+- Detalhes em [PR-010](PR-010-wiki-manuais.md)
+
 ---
 
 ## 7. Segurança
@@ -419,6 +459,7 @@ setInterval (30s)
 | Autenticação | Usuário único com credenciais fixas no backend; sessão em memória com cookie `httponly` (`ws_session`); todas as rotas exceto `/auth/*` exigem sessão |
 | Documentação Local | Único recurso que lê/grava no disco do host; caminhos validados por `_resolve_safe_path()` (realpath + prefixo) e só `.md`/`.markdown` |
 | Visualizador JSON | Processamento 100% no navegador — o JSON colado não é enviado ao backend |
+| Wiki | HTML sanitizado por lista branca ao colar, salvar e exibir; SVG dos fluxos nunca vem do banco (regerado do JSON); imagens limitadas a 2 MB e validadas por assinatura; nomes de arquivo UUID |
 | SQLite | Banco local, não exposto; adequado para instância single-user |
 
 ---
@@ -458,3 +499,4 @@ Service Workers para push notifications requerem backend próprio com chaves VAP
 | Ordenação drag & drop de atalhos | Não implementada |
 | Documentação Local no Docker | `docker-compose.yml` não monta pastas do host |
 | JSON muito grande na tabela | Paginação sem rolagem virtual; inteiros > 2^53 perdem precisão |
+| Wiki sem histórico de versões | Só rascunho local e detecção de conflito; busca em memória (FTS5 se crescer) |

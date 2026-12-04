@@ -1,0 +1,52 @@
+/* Conteúdo das páginas da wiki. Usado na leitura, dentro do editor e embutido
+   (via ?raw) no HTML exportado — por isso só tokens com fallback e nada de
+   seletores do app. */
+.wiki-content { font-size: 15px; line-height: 1.7; color: var(--text, #1f2a33); word-wrap: break-word; }
+.wiki-content > :first-child { margin-top: 0; }
+.wiki-content p, .wiki-content ul, .wiki-content ol, .wiki-content blockquote,
+.wiki-content pre, .wiki-content table, .wiki-content figure, .wiki-content .wiki-callout { margin: 0 0 1em; }
+.wiki-content h1, .wiki-content h2, .wiki-content h3, .wiki-content h4 { line-height: 1.3; margin: 1.6em 0 .6em; font-weight: 700; scroll-margin-top: 80px; }
+.wiki-content h1 { font-size: 1.6em; }
+.wiki-content h2 { font-size: 1.3em; padding-bottom: .3em; border-bottom: 1px solid var(--border, #dde3e1); }
+.wiki-content h3 { font-size: 1.12em; }
+.wiki-content h4 { font-size: 1em; color: var(--text2, #5f6b73); }
+.wiki-content a { color: var(--accent, #1f6f68); text-decoration: underline; text-underline-offset: 2px; }
+.wiki-content ul, .wiki-content ol { padding-left: 1.6em; }
+.wiki-content li { margin: .2em 0; }
+.wiki-content li > p { margin: 0; }
+.wiki-content blockquote { border-left: 3px solid var(--accent, #1f6f68); padding: .2em 1em; color: var(--text2, #5f6b73); background: var(--bg3, #f5f7f6); border-radius: 0 6px 6px 0; }
+.wiki-content code { font-family: var(--mono, monospace); font-size: .88em; background: var(--bg3, #f5f7f6); border: 1px solid var(--border, #dde3e1); border-radius: 4px; padding: .08em .35em; }
+.wiki-content pre { font-family: var(--mono, monospace); font-size: .86em; line-height: 1.55; background: #1f2a33; color: #e6edf3; padding: .9em 1.1em; border-radius: 8px; overflow-x: auto; white-space: pre; }
+.wiki-content pre code { background: none; border: 0; padding: 0; color: inherit; }
+.wiki-content kbd { font-family: var(--mono, monospace); font-size: .82em; padding: .1em .4em; border: 1px solid var(--border, #dde3e1); border-bottom-width: 2px; border-radius: 4px; background: var(--bg2, #fff); }
+.wiki-content mark { background: #fde68a; color: #1f2a33; padding: 0 .15em; border-radius: 2px; }
+.wiki-content hr { border: 0; border-top: 1px solid var(--border, #dde3e1); margin: 2em 0; }
+
+.wiki-content table { border-collapse: collapse; width: 100%; font-size: .93em; display: block; overflow-x: auto; }
+.wiki-content th, .wiki-content td { border: 1px solid var(--border, #dde3e1); padding: .45em .7em; text-align: left; vertical-align: top; min-width: 60px; }
+.wiki-content th { background: var(--bg3, #f5f7f6); font-weight: 600; }
+
+/* Imagens: largura via style="width:N%", alinhamento via classe */
+.wiki-content img.wiki-img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border, #dde3e1); vertical-align: middle; }
+.wiki-content img.wiki-img.align-center { display: block; margin: .6em auto; }
+.wiki-content img.wiki-img.align-left { float: left; margin: .3em 1.2em .6em 0; max-width: 55%; }
+.wiki-content img.wiki-img.align-right { float: right; margin: .3em 0 .6em 1.2em; max-width: 55%; }
+.wiki-content h1, .wiki-content h2, .wiki-content h3, .wiki-content hr, .wiki-content figure, .wiki-content table { clear: both; }
+
+/* Callouts: o rótulo vem do CSS, não é salvo no HTML */
+.wiki-content .wiki-callout { --c: #2563eb; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 8%, transparent); border-radius: 6px; padding: .7em 1em; }
+.wiki-content .wiki-callout::before { content: 'ℹ️  Informação'; display: block; font-size: .78em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c); margin-bottom: .25em; }
+.wiki-content .wiki-callout > :last-child { margin-bottom: 0; }
+.wiki-content .wiki-callout--tip { --c: #16a34a; }
+.wiki-content .wiki-callout--tip::before { content: '💡  Dica'; }
+.wiki-content .wiki-callout--warn { --c: #d97706; }
+.wiki-content .wiki-callout--warn::before { content: '⚠️  Atenção'; }
+.wiki-content .wiki-callout--danger { --c: #dc2626; }
+.wiki-content .wiki-callout--danger::before { content: '⛔  Perigo'; }
+
+/* Fluxo de ações */
+.wiki-content figure.wiki-flow { border: 1px solid var(--border, #dde3e1); border-radius: 10px; background: var(--bg3, #f5f7f6); padding: 1em; text-align: center; overflow-x: auto; }
+.wiki-content figure.wiki-flow svg { display: inline-block; }
+.wiki-content figure.wiki-flow figcaption { font-size: .85em; color: var(--text2, #5f6b73); margin-top: .5em; }
+.wiki-content .wiki-flow-link { cursor: pointer; }
+.wiki-content .wiki-flow-link:hover path:first-child { stroke-width: 2.6; }

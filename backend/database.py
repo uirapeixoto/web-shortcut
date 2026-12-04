@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, Float, String, ForeignKey, text
+from sqlalchemy import create_engine, Column, Integer, Float, String, Text, ForeignKey, text
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 DATABASE_URL = "sqlite:///./data/shortcuts.db"
@@ -63,6 +63,30 @@ class ReadingProgress(Base):
     ebook      = relationship("Ebook", back_populates="progress")
 
 
+class WikiPage(Base):
+    """Página da wiki de manuais. Hierárquica via parent_id; conteúdo é HTML sanitizado no cliente."""
+    __tablename__ = "wiki_pages"
+    id         = Column(Integer, primary_key=True, index=True)
+    title      = Column(String, nullable=False)
+    parent_id  = Column(Integer, ForeignKey("wiki_pages.id"), nullable=True, index=True)
+    position   = Column(Integer, default=0)
+    icon       = Column(String, default="")
+    content    = Column(Text, default="")
+    created_at = Column(String, default="")
+    updated_at = Column(String, default="")
+
+
+class WikiImage(Base):
+    """Imagem enviada para a wiki (arquivo em upload/wiki, já redimensionado para <= 2 MB)."""
+    __tablename__ = "wiki_images"
+    id         = Column(Integer, primary_key=True, index=True)
+    page_id    = Column(Integer, nullable=True, index=True)
+    filename   = Column(String, nullable=False, unique=True, index=True)  # UUID — também é a URL
+    mime       = Column(String, nullable=False)
+    size       = Column(Integer, default=0)
+    created_at = Column(String, default="")
+
+
 def get_db():
     db = SessionLocal()
     try:
@@ -75,6 +99,7 @@ def init_db():
     import os
     os.makedirs("data", exist_ok=True)
     os.makedirs("upload/ebook/epub", exist_ok=True)
+    os.makedirs("upload/wiki", exist_ok=True)
     Base.metadata.create_all(bind=engine)
     # Add columns introduced after initial schema
     with engine.connect() as conn:

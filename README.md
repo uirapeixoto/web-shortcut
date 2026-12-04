@@ -1,6 +1,6 @@
 # Web Shortcut Manager
 
-Painel pessoal de produtividade — organize links, navegue e edite a documentação Markdown dos seus projetos, inspecione JSON como árvore ou tabelas, leia EPUBs, escreva em Markdown, gerencie tarefas no Kanban e receba alertas de compromissos, tudo em um único lugar.
+Painel pessoal de produtividade — organize links, navegue e edite a documentação Markdown dos seus projetos, escreva manuais em HTML com imagens e fluxos de ações, inspecione JSON como árvore ou tabelas, leia EPUBs, escreva em Markdown, gerencie tarefas no Kanban e receba alertas de compromissos, tudo em um único lugar.
 
 ```
 web-shortcut/
@@ -19,6 +19,7 @@ web-shortcut/
 | **Atalhos** | `/shortcuts` | Links por categoria, com ícone e cor | — |
 | **Gerenciar** | `/admin` | CRUD de categorias e atalhos | — |
 | **Documentação Local** | `/docs` | Projetos apontando para pastas locais; árvore + editor de `.md` gravando no disco | — |
+| **Wiki** | `/wiki` | Manuais em HTML com páginas hierárquicas, imagens (upload, colar, arrastar — reduzidas a ≤ 2 MB), fluxos de ações estilo mapa mental e exportação em HTML único | — |
 | **JSON** | `/json` | Cole um JSON e veja como árvore ou como tabelas filtráveis/ordenáveis, com tabelas dependentes para coleções aninhadas | `Ctrl+J` |
 | **Kanban** | `/kanban` | Quadro drag & drop com checklists e etiquetas (localStorage) | `Ctrl+K` |
 | **Markdown** | `/markdown` | Bloco de notas com Mermaid, split view e localStorage | `Ctrl+M` |
@@ -100,6 +101,12 @@ npm run dev        # http://localhost:5173
 | `GET` `PUT` `DELETE` | `/projects/{id}` | Detalhe / edita / remove (só o registro) |
 | `GET` | `/projects/{id}/tree` | Árvore de pastas e arquivos `.md` |
 | `GET` `PUT` | `/projects/{id}/file?path=...` | Lê / grava um arquivo `.md` |
+| `GET` `POST` | `/wiki/pages` | Lista (árvore) / cria página da wiki |
+| `GET` `PUT` `DELETE` | `/wiki/pages/{id}` | Página completa / salva (409 em conflito) / remove com subpáginas |
+| `PUT` | `/wiki/pages/{id}/move` | Move/reordena na árvore |
+| `GET` | `/wiki/search?q=` | Busca em títulos, texto e fluxos |
+| `POST` | `/wiki/images` | Upload de imagem (≤ 2 MB) |
+| `GET` | `/wiki/images/{uuid}.{ext}` | Serve imagem da wiki |
 
 Todas as rotas, exceto `/auth/*`, exigem sessão. Atrás do Nginx/Vite o prefixo é `/api` (ex.: `/api/categories/`).
 
@@ -119,6 +126,7 @@ Todas as rotas, exceto `/auth/*`, exigem sessão. Atrás do Nginx/Vite o prefixo
 | [`docs/PR-007-documentacao-local.md`](docs/PR-007-documentacao-local.md) | PR: Documentação local (projetos + editor de `.md`) |
 | [`docs/PR-008-visualizador-json.md`](docs/PR-008-visualizador-json.md) | PR: Visualizador JSON (árvore e tabelas dependentes) |
 | [`docs/PR-009-redesign-design-system.md`](docs/PR-009-redesign-design-system.md) | PR: Reformulação visual, design system e páginas Kanban/Markdown |
+| [`docs/PR-010-wiki-manuais.md`](docs/PR-010-wiki-manuais.md) | PR: Wiki de manuais (HTML, imagens ≤ 2 MB, fluxos de ações, exportação) |
 
 ---
 
@@ -151,7 +159,12 @@ frontend/src/
 ├── composables/
 │   └── useAlarmSound.js # Alarme via Web Audio API
 ├── utils/
-│   └── json.js          # Funções puras do visualizador JSON (parse tolerante, tabelas, filtros)
+│   ├── json.js          # Funções puras do visualizador JSON (parse tolerante, tabelas, filtros)
+│   ├── flow.js          # Wiki: geometria, layout e SVG dos fluxos de ações
+│   ├── image.js         # Wiki: redimensionamento (≤ 2 MB) e upload de imagens
+│   └── wikiHtml.js      # Wiki: sanitização, sumário e exportação HTML
+├── styles/
+│   └── wiki-content.css # Estilo do conteúdo da wiki (leitura, editor e exportação)
 ├── components/
 │   ├── TopMenu.vue      # Barra superior
 │   ├── SideMenu.vue     # Menu lateral + atalhos de teclado
@@ -162,6 +175,9 @@ frontend/src/
 │   ├── JsonTreeNode.vue # Nó recursivo da árvore JSON
 │   ├── DocTreeNode.vue  # Nó recursivo da árvore de documentação
 │   ├── DocMarkdownPanel.vue # Editor de arquivo .md em disco
+│   ├── WikiEditor.vue   # Editor visual das páginas da wiki
+│   ├── WikiFlowEditor.vue # Editor do fluxo de ações / mapa mental
+│   ├── WikiTreeNode.vue # Nó recursivo da árvore da wiki
 │   ├── EpubFlipReader.vue
 │   ├── TaskScheduler.vue
 │   └── TaskAlarm.vue
@@ -172,6 +188,7 @@ frontend/src/
     ├── Admin.vue
     ├── Documentation.vue
     ├── JsonTools.vue    # Página /json
+    ├── Wiki.vue         # Página /wiki
     └── Ebooks.vue
 ```
 

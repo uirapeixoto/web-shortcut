@@ -6,6 +6,7 @@ from routes.categories import router as cat_router
 from routes.shortcuts import router as sc_router
 from routes.ebooks import router as ebook_router
 from routes.projects import router as project_router
+from routes.wiki import router as wiki_router
 
 app = FastAPI(title="Web Shortcut Manager")
 
@@ -25,3 +26,4 @@ app.include_router(cat_router,   dependencies=[Depends(get_current_user)])
 app.include_router(sc_router,    dependencies=[Depends(get_current_user)])
 app.include_router(ebook_router,   dependencies=[Depends(get_current_user)])
 app.include_router(project_router, dependencies=[Depends(get_current_user)])
+app.include_router(wiki_router,    dependencies=[Depends(get_current_user)])
