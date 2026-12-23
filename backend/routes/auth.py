@@ -1,21 +1,72 @@
 import hashlib
+import os
 import secrets
+import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# ── Single hardcoded user ─────────────────────────────────────────────
-def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode()).hexdigest()
+# ── Single user, configured via environment ───────────────────────────
+# Credentials never live in the code. Set them as environment variables
+# (or in backend/.env, which is git-ignored):
+#   WS_USER_NAME       display name
+#   WS_USER_EMAIL      login e-mail
+#   WS_PASSWORD_HASH   output of:  python -m routes.auth "<new password>"
+
+_ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+_PBKDF2_ITERATIONS = 600_000
+
+
+def _load_env_file(path: Path) -> None:
+    """Minimal .env loader (KEY=VALUE lines); real env vars take precedence."""
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        os.environ.setdefault(key.strip(), value)
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), _PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${_PBKDF2_ITERATIONS}${salt}${digest.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        algo, iterations, salt, expected = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(iterations))
+    except ValueError:
+        return False
+    return secrets.compare_digest(digest.hex(), expected)
+
+
+_load_env_file(_ENV_FILE)
 
 _USER = {
-    "name":          "Uirá Peixoto",
-    "email":         "uira.peixoto@gmail.com",
-    "password_hash": _sha256("Senha@123"),
+    "name":          os.environ.get("WS_USER_NAME", "Usuário"),
+    "email":         os.environ.get("WS_USER_EMAIL", "").strip().lower(),
+    "password_hash": os.environ.get("WS_PASSWORD_HASH", "").strip(),
 }
+
+if not _USER["email"] or not _USER["password_hash"]:
+    print(
+        "[auth] WS_USER_EMAIL / WS_PASSWORD_HASH não configurados — login desabilitado. "
+        "Veja backend/.env.example.",
+        file=sys.stderr,
+    )
 
 # ── In-memory session store {token: expires_at} ───────────────────────
 _sessions: dict[str, datetime] = {}
@@ -45,10 +96,11 @@ class LoginIn(BaseModel):
 
 @router.post("/login")
 def login(data: LoginIn, response: Response):
-    hashed = _sha256(data.password)
+    if not _USER["email"] or not _USER["password_hash"]:
+        raise HTTPException(status_code=503, detail="Login não configurado no servidor")
     if (
-        data.email.lower() != _USER["email"]
-        or not secrets.compare_digest(hashed, _USER["password_hash"])
+        data.email.strip().lower() != _USER["email"]
+        or not _verify_password(data.password, _USER["password_hash"])
     ):
         raise HTTPException(status_code=401, detail="E-mail ou senha incorretos")
 
@@ -79,3 +131,10 @@ def logout(request: Request, response: Response):
 @router.get("/me")
 def me(user: dict = Depends(get_current_user)):
     return {"name": user["name"], "email": user["email"]}
+
+
+if __name__ == "__main__":
+    # Generate a value for WS_PASSWORD_HASH:  python -m routes.auth "<password>"
+    import getpass
+    pw = sys.argv[1] if len(sys.argv) > 1 else getpass.getpass("Nova senha: ")
+    print(hash_password(pw))

@@ -456,7 +456,7 @@ setInterval (30s)
 | CORS | `allow_origins=["*"]` aceitável para uso self-hosted; restringir em produção compartilhada |
 | Upload | Validação de extensão `.epub` no backend; nome de arquivo substituído por UUID |
 | Notificações push | Usa Web Notifications API (requer interação do usuário para permissão) — sem backend VAPID |
-| Autenticação | Usuário único com credenciais fixas no backend; sessão em memória com cookie `httponly` (`ws_session`); todas as rotas exceto `/auth/*` exigem sessão |
+| Autenticação | Usuário único com credenciais em variáveis de ambiente (`WS_USER_EMAIL`, `WS_PASSWORD_HASH` em PBKDF2-SHA256, via `backend/.env` fora do Git — ver `backend/.env.example`); sessão em memória com cookie `httponly` (`ws_session`); todas as rotas exceto `/auth/*` exigem sessão |
 | Documentação Local | Único recurso que lê/grava no disco do host; caminhos validados por `_resolve_safe_path()` (realpath + prefixo) e só `.md`/`.markdown` |
 | Visualizador JSON | Processamento 100% no navegador — o JSON colado não é enviado ao backend |
 | Wiki | HTML sanitizado por lista branca ao colar, salvar e exibir; SVG dos fluxos nunca vem do banco (regerado do JSON); imagens limitadas a 2 MB e validadas por assinatura; nomes de arquivo UUID |
