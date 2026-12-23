@@ -108,7 +108,7 @@ npm run dev        # http://localhost:5173
 | `POST` | `/wiki/images` | Upload de imagem (≤ 2 MB) |
 | `GET` | `/wiki/images/{uuid}.{ext}` | Serve imagem da wiki |
 
-Todas as rotas, exceto `/auth/*`, exigem sessão. Atrás do Nginx/Vite o prefixo é `/api` (ex.: `/api/categories/`).
+Todas as rotas, exceto `/auth/*`, exigem sessão. As rotas `/wiki/*` também aceitam `Authorization: Bearer <token>` (token do MCP, ver [`mcp/README.md`](mcp/README.md)). Atrás do Nginx/Vite o prefixo é `/api` (ex.: `/api/categories/`).
 
 ---
 
@@ -127,6 +127,7 @@ Todas as rotas, exceto `/auth/*`, exigem sessão. Atrás do Nginx/Vite o prefixo
 | [`docs/PR-008-visualizador-json.md`](docs/PR-008-visualizador-json.md) | PR: Visualizador JSON (árvore e tabelas dependentes) |
 | [`docs/PR-009-redesign-design-system.md`](docs/PR-009-redesign-design-system.md) | PR: Reformulação visual, design system e páginas Kanban/Markdown |
 | [`docs/PR-010-wiki-manuais.md`](docs/PR-010-wiki-manuais.md) | PR: Wiki de manuais (HTML, imagens ≤ 2 MB, fluxos de ações, exportação) |
+| [`docs/PR-011-mcp-wiki.md`](docs/PR-011-mcp-wiki.md) | PR: MCP da wiki — Claude (Windows/WSL) criando manuais; instalação em [`mcp/README.md`](mcp/README.md) |
 
 ---
 

@@ -241,7 +241,7 @@ Chaves usadas no browser:
 | `POST` | `/logout` | Remove a sessão |
 | `GET` | `/me` | Usuário da sessão (401 se não autenticado) |
 
-Todos os demais routers são registrados em `app.py` com `Depends(get_current_user)`.
+Todos os demais routers são registrados em `app.py` com `Depends(get_current_user)`, exceto `/wiki`, que usa `get_wiki_user`: cookie **ou** `Authorization: Bearer` com o token de integração do MCP (hash em `WS_WIKI_TOKEN_SHA256`, gerado por `python -m routes.auth --wiki-token`). O token não abre nenhuma outra rota. Ver [PR-011](PR-011-mcp-wiki.md).
 
 #### Documentação Local — `/projects`
 
@@ -459,6 +459,7 @@ setInterval (30s)
 | Autenticação | Usuário único com credenciais em variáveis de ambiente (`WS_USER_EMAIL`, `WS_PASSWORD_HASH` em PBKDF2-SHA256, via `backend/.env` fora do Git — ver `backend/.env.example`); sessão em memória com cookie `httponly` (`ws_session`); todas as rotas exceto `/auth/*` exigem sessão |
 | Documentação Local | Único recurso que lê/grava no disco do host; caminhos validados por `_resolve_safe_path()` (realpath + prefixo) e só `.md`/`.markdown` |
 | Visualizador JSON | Processamento 100% no navegador — o JSON colado não é enviado ao backend |
+| MCP da wiki | Token próprio (só `/wiki`, só o SHA-256 guardado no servidor, revogável trocando o hash); o conteúdo gerado passa pela mesma sanitização do frontend ao ser exibido |
 | Wiki | HTML sanitizado por lista branca ao colar, salvar e exibir; SVG dos fluxos nunca vem do banco (regerado do JSON); imagens limitadas a 2 MB e validadas por assinatura; nomes de arquivo UUID |
 | SQLite | Banco local, não exposto; adequado para instância single-user |
 

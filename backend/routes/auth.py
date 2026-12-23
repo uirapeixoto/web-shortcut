@@ -16,6 +16,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 #   WS_USER_NAME       display name
 #   WS_USER_EMAIL      login e-mail
 #   WS_PASSWORD_HASH   output of:  python -m routes.auth "<new password>"
+#   WS_WIKI_TOKEN_SHA256  (opcional) hash do token do MCP da wiki:  python -m routes.auth --wiki-token
 
 _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 _PBKDF2_ITERATIONS = 600_000
@@ -61,6 +62,10 @@ _USER = {
     "password_hash": os.environ.get("WS_PASSWORD_HASH", "").strip(),
 }
 
+# Token de integração (MCP da wiki). Guardamos só o SHA-256: o token é aleatório
+# (256 bits), então não precisa de PBKDF2. Vale APENAS para as rotas /wiki.
+_WIKI_TOKEN_SHA256 = os.environ.get("WS_WIKI_TOKEN_SHA256", "").strip().lower()
+
 if not _USER["email"] or not _USER["password_hash"]:
     print(
         "[auth] WS_USER_EMAIL / WS_PASSWORD_HASH não configurados — login desabilitado. "
@@ -85,6 +90,19 @@ def get_current_user(request: Request) -> dict:
         _sessions.pop(token, None)
         raise HTTPException(status_code=401, detail="Sessão expirada")
     return _USER
+
+
+def get_wiki_user(request: Request) -> dict:
+    """Dependency das rotas /wiki: cookie de sessão OU `Authorization: Bearer <token da wiki>`."""
+    auth = request.headers.get("authorization", "")
+    if auth[:7].lower() == "bearer ":
+        token = auth[7:].strip()
+        if _WIKI_TOKEN_SHA256 and secrets.compare_digest(
+            hashlib.sha256(token.encode()).hexdigest(), _WIKI_TOKEN_SHA256
+        ):
+            return _USER
+        raise HTTPException(status_code=401, detail="Token da wiki inválido ou não configurado")
+    return get_current_user(request)
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────
@@ -135,6 +153,14 @@ def me(user: dict = Depends(get_current_user)):
 
 if __name__ == "__main__":
     # Generate a value for WS_PASSWORD_HASH:  python -m routes.auth "<password>"
+    # Generate a wiki MCP token:              python -m routes.auth --wiki-token
+    if sys.argv[1:] == ["--wiki-token"]:
+        tok = secrets.token_urlsafe(32)
+        print("# backend/.env  (só o hash fica no servidor)")
+        print(f"WS_WIKI_TOKEN_SHA256={hashlib.sha256(tok.encode()).hexdigest()}")
+        print("# configuração do MCP (WIKI_TOKEN) — guarde, não é exibido de novo")
+        print(f"WIKI_TOKEN={tok}")
+        sys.exit(0)
     import getpass
     pw = sys.argv[1] if len(sys.argv) > 1 else getpass.getpass("Nova senha: ")
     print(hash_password(pw))
