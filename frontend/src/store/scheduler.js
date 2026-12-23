@@ -4,18 +4,14 @@ import { ref, computed } from 'vue'
 const STORAGE_KEY = 'ws_scheduled_tasks'
 const CHECK_MS    = 30_000   // poll every 30 s
 const FIRE_WIN_MS = 90_000   // catch alarms up to 90 s late (slow tab / sleep)
+const MAX_RECUR_STEPS = 400
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 }
 
-function calcNext(task, afterIso) {
-  if (task.recurrence === 'none') return null
-  const after = new Date(afterIso)
-  const [h, m] = task.time.split(':').map(Number)
-  const d = new Date(after)
-
-  switch (task.recurrence) {
+function advanceOnce(d, recurrence) {
+  switch (recurrence) {
     case 'daily':
       d.setDate(d.getDate() + 1)
       break
@@ -30,9 +26,53 @@ function calcNext(task, afterIso) {
     case 'monthly':
       d.setMonth(d.getMonth() + 1)
       break
+    default:
+      d.setDate(d.getDate() + 1)
   }
+}
+
+function fireAtMs(date, notifyBefore) {
+  return date.getTime() - (notifyBefore || 0) * 60_000
+}
+
+/** Next occurrence at task.time. Loops until fireAt is in the future. */
+function calcNext(task, afterIso, { skipCurrent = false } = {}) {
+  if (!task.recurrence || task.recurrence === 'none') return null
+  const after = new Date(afterIso)
+  if (Number.isNaN(after.getTime())) return null
+
+  const [h, m] = String(task.time || '00:00').split(':').map(Number)
+  const notifyBefore = task.notifyBefore ?? 0
+  const now = Date.now()
+  const d = new Date(after)
   d.setHours(h, m, 0, 0)
+
+  const due = () => fireAtMs(d, notifyBefore)
+
+  if (skipCurrent || due() <= now) {
+    advanceOnce(d, task.recurrence)
+    d.setHours(h, m, 0, 0)
+  }
+
+  let steps = 0
+  while (due() <= now && steps < MAX_RECUR_STEPS) {
+    advanceOnce(d, task.recurrence)
+    d.setHours(h, m, 0, 0)
+    steps++
+  }
   return d.toISOString()
+}
+
+/** Roll datetime forward when the slot is already missed (> fire window). No alarm. */
+function catchUpRecurrence(task) {
+  if (!task || task.recurrence === 'none') return false
+  const fireAt = fireAtMs(new Date(task.datetime), task.notifyBefore ?? 0)
+  if (Number.isNaN(fireAt)) return false
+  if (Date.now() - fireAt < FIRE_WIN_MS) return false
+  const next = calcNext(task, task.datetime, { skipCurrent: true })
+  if (!next || next === task.datetime) return false
+  task.datetime = next
+  return true
 }
 
 export const useSchedulerStore = defineStore('scheduler', () => {
@@ -68,6 +108,7 @@ export const useSchedulerStore = defineStore('scheduler', () => {
       enabled:      true,
       createdAt:    new Date().toISOString(),
     }
+    catchUpRecurrence(t)
     tasks.value.push(t)
     _save()
     return t
@@ -75,7 +116,11 @@ export const useSchedulerStore = defineStore('scheduler', () => {
 
   function updateTask(id, changes) {
     const i = tasks.value.findIndex(t => t.id === id)
-    if (i !== -1) { tasks.value[i] = { ...tasks.value[i], ...changes }; _save() }
+    if (i === -1) return
+    const merged = { ...tasks.value[i], ...changes }
+    catchUpRecurrence(merged)
+    tasks.value[i] = merged
+    _save()
   }
 
   function deleteTask(id) {
@@ -127,7 +172,7 @@ export const useSchedulerStore = defineStore('scheduler', () => {
     }
 
     // Schedule next occurrence
-    const next = calcNext(task, task.datetime)
+    const next = calcNext(task, task.datetime, { skipCurrent: true })
     if (next) {
       updateTask(task.id, { datetime: next })
       _fired.delete(task.id) // allow recurrence to re-fire
@@ -159,6 +204,11 @@ export const useSchedulerStore = defineStore('scheduler', () => {
   // ── Lifecycle ────────────────────────────────────────────────────
   function init() {
     _load()
+    let rolled = false
+    tasks.value.forEach(task => {
+      if (catchUpRecurrence(task)) rolled = true
+    })
+    if (rolled) _save()
     requestPermission()
     checkAlarms()
     _timer = setInterval(checkAlarms, CHECK_MS)

@@ -5,6 +5,12 @@ import Login     from '../views/Login.vue'
 import Shortcuts from '../views/Shortcuts.vue'
 import Admin     from '../views/Admin.vue'
 import Ebooks    from '../views/Ebooks.vue'
+import Documentation from '../views/Documentation.vue'
+// JSON é carregado sob demanda: só baixa o código ao abrir a página
+const JsonTools = () => import('../views/JsonTools.vue')
+const KanbanBoard = () => import('../components/KanbanBoard.vue')
+const MarkdownEditor = () => import('../components/MarkdownEditor.vue')
+const Wiki = () => import('../views/Wiki.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -15,6 +21,11 @@ const router = createRouter({
     { path: '/shortcuts/:categoryId', component: Shortcuts },
     { path: '/admin',              component: Admin },
     { path: '/ebooks',             component: Ebooks },
+    { path: '/docs',               component: Documentation },
+    { path: '/json',               component: JsonTools },
+    { path: '/kanban',             component: KanbanBoard },
+    { path: '/markdown',           component: MarkdownEditor },
+    { path: '/wiki/:id(\\d+)?',    component: Wiki },
   ],
 })
 

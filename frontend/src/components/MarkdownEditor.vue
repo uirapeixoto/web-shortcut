@@ -1,57 +1,31 @@
 <template>
-  <Teleport to="body">
-    <Transition name="md-fade">
-      <div v-if="open" class="md-overlay" @click.self="close" @keydown.esc.window="close">
-        <div
-          class="md-panel"
-          :class="{
-            'md-panel--split': mode === 'split',
-            'md-panel--preview': mode === 'preview',
-            'md-panel--fullscreen': fullscreen
-          }"
-        >
-          <!-- Toolbar -->
-          <div class="md-toolbar">
-            <span class="md-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-              Markdown
-              <span class="md-saved-indicator" :class="{ visible: savedMsg }">{{ savedMsg }}</span>
-            </span>
-
-            <div class="md-mode-tabs">
-              <button :class="{ active: mode === 'edit' }" @click="mode = 'edit'" title="Somente editor">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                Editar
-              </button>
-              <button :class="{ active: mode === 'split' }" @click="mode = 'split'" title="Split view">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
-                Split
-              </button>
-              <button :class="{ active: mode === 'preview' }" @click="mode = 'preview'" title="Somente preview">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                Preview
-              </button>
-            </div>
-
-            <div class="md-toolbar-actions">
-              <button class="md-btn-icon" title="Novo documento (Ctrl+Shift+N)" @click="confirmNew">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-              </button>
-              <button class="md-btn-icon" title="Copiar Markdown" @click="copyMarkdown">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              </button>
-              <button class="md-btn-icon" title="Baixar como .md" @click="downloadMarkdown">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              </button>
-              <button class="md-btn-icon" :title="fullscreen ? 'Sair de tela cheia' : 'Tela cheia'" @click="fullscreen = !fullscreen">
-                <svg v-if="!fullscreen" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></svg>
-              </button>
-              <button class="md-btn-icon md-btn-close" title="Fechar (Esc)" @click="close">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
-            </div>
-          </div>
+  <div class="page md-page" :class="{ 'md-panel--split': mode === 'split', 'md-panel--preview': mode === 'preview' }">
+    <!-- Cabeçalho -->
+    <div class="page-head">
+      <div>
+        <div class="md-crumb">Bloco de notas · salvo automaticamente neste navegador</div>
+        <h1 class="page-title">Markdown</h1>
+      </div>
+      <div class="page-actions">
+        <div class="seg">
+          <button :class="{ active: mode === 'split' }" title="Editor e preview lado a lado" @click="mode = 'split'">Split</button>
+          <button :class="{ active: mode === 'edit' }" title="Somente editor" @click="mode = 'edit'">Edit</button>
+          <button :class="{ active: mode === 'preview' }" title="Somente preview" @click="mode = 'preview'">Preview</button>
+        </div>
+        <button class="btn" title="Novo documento" @click="confirmNew">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          Novo
+        </button>
+        <button class="btn" title="Copiar Markdown" @click="copyMarkdown">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copiar
+        </button>
+        <button class="btn btn-primary" title="Baixar como .md" @click="downloadMarkdown">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Baixar .md
+        </button>
+      </div>
+    </div>
 
           <!-- Format bar (hidden in preview-only mode) -->
           <div v-if="mode !== 'preview'" class="md-format-bar">
@@ -97,7 +71,8 @@
             </div>
           </div>
 
-          <!-- Body -->
+          <!-- Editor + preview -->
+          <div class="card md-card">
           <div class="md-body">
             <div v-if="mode !== 'preview'" class="md-editor-pane">
               <textarea
@@ -132,10 +107,8 @@
             </span>
             <span v-if="savedMsg" class="md-copy-msg">{{ savedMsg }}</span>
           </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+          </div>
+  </div>
 </template>
 
 <script setup>
@@ -144,8 +117,6 @@ import { marked } from 'marked'
 
 const STORAGE_KEY = 'md-editor-content'
 
-const props = defineProps({ open: Boolean })
-const emit = defineEmits(['update:open'])
 
 const defaultContent = `# Olá, Markdown! 👋
 
@@ -172,7 +143,6 @@ graph TD
 
 const source = ref(localStorage.getItem(STORAGE_KEY) ?? defaultContent)
 const mode = ref('split')
-const fullscreen = ref(false)
 const textareaRef = ref(null)
 const previewRef = ref(null)
 const savedMsg = ref('')
@@ -185,7 +155,8 @@ async function loadMermaid() {
   if (!mermaid) {
     const mod = await import('mermaid')
     mermaid = mod.default
-    mermaid.initialize({ startOnLoad: false, theme: 'dark', darkMode: true, securityLevel: 'loose' })
+    const dark = document.documentElement.getAttribute('data-theme') !== 'light'
+    mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', darkMode: dark, securityLevel: 'loose' })
   }
   return mermaid
 }
@@ -247,18 +218,14 @@ watch(mode, async (val) => {
   if (val !== 'edit') await renderMarkdown()
 })
 
-watch(() => props.open, async (val) => {
-  if (val && mode.value !== 'edit') await renderMarkdown()
+onMounted(async () => {
+  if (mode.value !== 'edit') await renderMarkdown()
 })
-
-// Keyboard shortcut: Esc to close
-function onKeydown(e) {
-  if (e.key === 'Escape' && props.open) close()
-}
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
-
-function close() { emit('update:open', false) }
+onUnmounted(() => {
+  clearTimeout(saveTimer)
+  clearTimeout(renderTimer)
+  localStorage.setItem(STORAGE_KEY, source.value) // garante o último trecho digitado ao sair da página
+})
 
 function confirmNew() {
   if (source.value.trim() && !confirm('Descartar conteúdo atual e começar do zero?')) return

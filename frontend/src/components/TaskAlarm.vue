@@ -107,7 +107,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
 .alarm-card {
   position: absolute;
   pointer-events: all;
-  background: #0f172a;
+  background: var(--bg2);
   border: 1px solid rgba(99,102,241,0.3);
   border-radius: 20px;
   padding: 36px 32px 28px;
@@ -123,7 +123,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
   transition: transform 0.3s ease;
 }
 .alarm-card--back {
-  background: #1e293b;
+  background: var(--bg3);
   border-color: rgba(99,102,241,0.15);
   pointer-events: none;
   padding: 16px 24px;
@@ -149,7 +149,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
   border-radius: 50%;
   background: rgba(99,102,241,0.12);
   display: flex; align-items: center; justify-content: center;
-  color: #818cf8;
+  color: var(--accent);
   animation: bell-swing 0.6s ease-in-out infinite alternate;
   margin-bottom: 4px;
 }
@@ -163,20 +163,20 @@ function fmtDatetime(iso, notifyBefore = 0) {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #6366f1;
+  color: var(--accent);
 }
 
 .alarm-title {
   font-size: 1.3rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: var(--text);
   margin: 0;
   line-height: 1.3;
 }
 
 .alarm-desc {
   font-size: 0.88rem;
-  color: #94a3b8;
+  color: var(--text2);
   margin: 0;
   max-width: 300px;
   line-height: 1.5;
@@ -184,7 +184,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
 
 .alarm-time {
   font-size: 0.78rem;
-  color: #475569;
+  color: var(--text2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -199,14 +199,14 @@ function fmtDatetime(iso, notifyBefore = 0) {
 }
 .snooze-label {
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--text2);
 }
 .snooze-btn {
   padding: 5px 12px;
   border-radius: 20px;
-  border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.04);
-  color: #94a3b8;
+  border: 1px solid var(--border);
+  background: var(--hover);
+  color: var(--text2);
   font-size: 0.78rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
@@ -214,7 +214,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
 .snooze-btn:hover {
   background: rgba(99,102,241,0.15);
   border-color: rgba(99,102,241,0.4);
-  color: #a5b4fc;
+  color: var(--accent);
 }
 
 /* ── Dismiss ─────────────────────────────────────── */
@@ -223,7 +223,7 @@ function fmtDatetime(iso, notifyBefore = 0) {
   padding: 10px 28px;
   border-radius: 10px;
   border: none;
-  background: #6366f1;
+  background: var(--accent);
   color: #fff;
   font-size: 0.88rem;
   font-weight: 600;
@@ -231,19 +231,19 @@ function fmtDatetime(iso, notifyBefore = 0) {
   margin-top: 4px;
   transition: background 0.15s;
 }
-.alarm-dismiss:hover { background: #4f46e5; }
+.alarm-dismiss:hover { background: var(--accent2); }
 
 /* ── Queue indicator ─────────────────────────────── */
 .alarm-queue {
   font-size: 0.7rem;
-  color: #475569;
+  color: var(--text2);
   margin-top: 2px;
 }
 
 /* ── Background card peek text ───────────────────── */
 .alarm-back-title {
   font-size: 0.85rem;
-  color: #475569;
+  color: var(--text2);
   font-weight: 500;
 }
 
